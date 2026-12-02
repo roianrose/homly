@@ -53,6 +53,8 @@ model User {
   email               String?  @unique
   phone               String?  @unique
   fullName            String?
+  passwordHash        String?
+  emailVerifiedAt     DateTime?
   avatarUrl           String?
   preferredLocale     String   @default("es-MX")
   preferredCurrency   String   @default("MXN")
