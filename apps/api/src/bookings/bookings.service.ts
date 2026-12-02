@@ -78,41 +78,63 @@ export class BookingsService {
   }
 
   async respond(hostId: string, bookingId: string, accept: boolean) {
-    const booking = await this.prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: { listing: { select: { hostId: true } } },
-    });
-    if (!booking) throw new NotFoundException('Booking request not found');
-    if (booking.listing.hostId !== hostId) throw new ForbiddenException('You cannot manage this booking');
-    if (booking.status !== BookingStatus.REQUESTED) throw new ConflictException('This request has already been handled');
-    if (booking.responseDueAt <= new Date()) {
-      await this.prisma.booking.update({ where: { id: booking.id }, data: { status: BookingStatus.EXPIRED } });
-      throw new ConflictException('The 48-hour response window has expired');
-    }
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: bookingId },
+          include: { listing: { select: { hostId: true } } },
+        });
+        if (!booking) throw new NotFoundException('Booking request not found');
+        if (booking.listing.hostId !== hostId) throw new ForbiddenException('You cannot manage this booking');
 
-    if (accept) {
-      const overlap = await this.prisma.booking.findFirst({
-        where: {
-          id: { not: booking.id },
-          listingId: booking.listingId,
-          status: { in: ACTIVE_BOOKING_STATUSES },
-          checkIn: { lt: booking.checkOut },
-          checkOut: { gt: booking.checkIn },
-        },
-        select: { id: true },
-      });
-      if (overlap) throw new ConflictException('These dates have since been booked');
-    }
+        // Serialize decisions for this property to prevent overlapping requests being accepted together.
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${booking.listingId}))`;
 
-    return this.prisma.booking.update({
-      where: { id: booking.id },
-      data: accept
-        ? { status: BookingStatus.ACCEPTED, acceptedAt: new Date() }
-        : { status: BookingStatus.REJECTED },
-      select: {
-        id: true, status: true, paymentStatus: true, responseDueAt: true,
-        checkIn: true, checkOut: true, totalAmount: true, currency: true,
-      },
-    });
+        const current = await tx.booking.findUnique({ where: { id: bookingId } });
+        if (!current || current.status !== BookingStatus.REQUESTED) {
+          throw new ConflictException('This request has already been handled');
+        }
+        const now = new Date();
+        if (current.responseDueAt <= now) {
+          await tx.booking.update({ where: { id: current.id }, data: { status: BookingStatus.EXPIRED } });
+          throw new ConflictException('The 48-hour response window has expired');
+        }
+
+        if (accept) {
+          const overlap = await tx.booking.findFirst({
+            where: {
+              id: { not: current.id },
+              listingId: current.listingId,
+              status: { in: ACTIVE_BOOKING_STATUSES },
+              checkIn: { lt: current.checkOut },
+              checkOut: { gt: current.checkIn },
+            },
+            select: { id: true },
+          });
+          if (overlap) throw new ConflictException('These dates have since been booked');
+        }
+
+        const changed = await tx.booking.updateMany({
+          where: { id: current.id, status: BookingStatus.REQUESTED, responseDueAt: { gt: now } },
+          data: accept
+            ? { status: BookingStatus.ACCEPTED, acceptedAt: now }
+            : { status: BookingStatus.REJECTED },
+        });
+        if (changed.count !== 1) throw new ConflictException('This request can no longer be updated');
+
+        return tx.booking.findUniqueOrThrow({
+          where: { id: current.id },
+          select: {
+            id: true, status: true, paymentStatus: true, responseDueAt: true,
+            checkIn: true, checkOut: true, totalAmount: true, currency: true,
+          },
+        });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034') {
+        throw new ConflictException('Another booking decision was made at the same time. Please retry.');
+      }
+      throw error;
+    }
   }
 }
