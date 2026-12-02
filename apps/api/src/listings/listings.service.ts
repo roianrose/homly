@@ -1,10 +1,47 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ListingStatus, Prisma } from '@prisma/client';
+import { ListingStatus, Prisma, UserRole } from '@prisma/client';
+import { CreateListingDto } from './dto/create-listing.dto';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ListingsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async createForHost(hostId: string, input: CreateListingDto) {
+    return this.prisma.$transaction(async (tx) => {
+      const listing = await tx.listing.create({
+        data: {
+          hostId,
+          title: input.title.trim(),
+          description: input.description.trim(),
+          city: input.city.trim(),
+          countryCode: (input.countryCode ?? 'MX').toUpperCase(),
+          nightlyPrice: new Prisma.Decimal(input.nightlyPrice),
+          currency: (input.currency ?? 'MXN').toUpperCase(),
+          maxGuests: input.maxGuests,
+          bedrooms: input.bedrooms ?? 1,
+          bathrooms: new Prisma.Decimal(input.bathrooms ?? 1),
+          amenities: input.amenities ?? [],
+          status: ListingStatus.DRAFT,
+        },
+        select: { id: true, title: true, city: true, nightlyPrice: true, currency: true, status: true, createdAt: true },
+      });
+      await tx.user.update({ where: { id: hostId }, data: { role: UserRole.BOTH } });
+      return listing;
+    });
+  }
+
+  findForHost(hostId: string) {
+    return this.prisma.listing.findMany({
+      where: { hostId },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true, title: true, city: true, countryCode: true,
+        nightlyPrice: true, currency: true, maxGuests: true,
+        bedrooms: true, bathrooms: true, status: true, createdAt: true,
+      },
+    });
+  }
 
   async search(input: { city?: string; guests?: string; page?: string; limit?: string }) {
     const page = Math.max(1, Number.parseInt(input.page ?? '1', 10) || 1);
