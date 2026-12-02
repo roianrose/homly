@@ -2,7 +2,7 @@ node_modules
 .pnpm-store
 .next
 .expo
- dist
+dist
 coverage
 .env
 .env.*
