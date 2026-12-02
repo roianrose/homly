@@ -1,0 +1,15 @@
+const stays = [
+  { name: 'Casa Oliva', place: 'Valle de Bravo, México', price: '$2,450', unit: '/ noche', match: 98, tag: 'Naturaleza y calma', image: 'https://images.unsplash.com/photo-1449158743715-0a90ey4d2d?auto=format&fit=crop&w=1400&q=85' },
+  { name: 'Casa Bruma', place: 'San Miguel de Allende, México', price: '$3,180', unit: '/ noche', match: 94, tag: 'Diseño y descanso', image: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85' },
+  { name: 'Nido del Mar', place: 'Sayulita, Nayarit', price: '$2,920', unit: '/ noche', match: 91, tag: 'Cerca del océano', image: 'https://images.unsplash.com/photo-1499793983690-e29da59ef1c2?auto=format&fit=crop&w=1400&q=85' },
+];
+
+export default function HomePage() {
+  return <main className="shell">
+    <header className="topbar"><a className="wordmark" href="#home">homly<span>.</span></a><nav><a href="#stays">Explore</a><a href="#how">How it works</a></nav><div className="account"><button className="language">EN / ES</button><button className="profile">☰ <span>Sign in</span></button></div></header>
+    <section className="hero" id="home"><div className="hero-copy"><p className="eyebrow">A stay that feels like yours</p><h1>Find a place<br/>to <em>feel somewhere.</em></h1><p className="intro">Thoughtful places, local discoveries and trips that come together around you.</p><div className="search"><label><span>WHERE</span><input placeholder="Where do you want to go?" /></label><label><span>WHEN</span><input placeholder="Add dates" /></label><label><span>WHO</span><input placeholder="2 guests" /></label><button aria-label="Search">↗</button></div><p className="search-note">Not sure where to go? Tell homly what you have in mind.</p></div><div className="hero-image"><div className="image-caption"><span>01 / SLOW LIVING</span><strong>Somewhere to slow down.</strong></div></div></section>
+    <section className="section" id="stays"><div className="section-heading"><div><p className="eyebrow">Selected for your kind of escape</p><h2>Places worth finding.</h2></div><a className="text-link" href="#stays">Explore all stays ↗</a></div><div className="stay-grid">{stays.map((stay) => <article className="stay-card" key={stay.name}><div className="stay-photo" style={{backgroundImage:`url('${stay.image}')`}}><span className="match">{stay.match}% <small>match</small></span><button className="save" aria-label={`Save ${stay.name}`}>♡</button></div><div className="stay-meta"><div><h3>{stay.name}</h3><p>{stay.place}</p></div><div className="price"><strong>{stay.price}</strong><span>{stay.unit}</span></div></div><p className="tagline">{stay.tag}</p></article>)}</div></section>
+    <section className="manifesto" id="how"><p className="eyebrow">Travel, thoughtfully</p><h2>Less searching.<br/><em>More feeling there.</em></h2><p>homly brings your stay, your plans and the places around you into one considered travel experience.</p></section>
+    <footer><a className="wordmark" href="#home">homly<span>.</span></a><span>Made for the way you want to feel.</span><span>© 2026 homly</span></footer>
+  </main>;
+}
