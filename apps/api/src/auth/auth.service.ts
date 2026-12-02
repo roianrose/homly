@@ -4,6 +4,7 @@ import { hash, compare } from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 const publicUser = (user: { id: string; email: string | null; fullName: string | null; avatarUrl: string | null; preferredLocale: string; preferredCurrency: string; role: string; createdAt: Date }) => ({
   id: user.id,
@@ -50,6 +51,19 @@ export class AuthService {
       select: { id: true, email: true, fullName: true, avatarUrl: true, preferredLocale: true, preferredCurrency: true, role: true, createdAt: true },
     });
     if (!user) throw new UnauthorizedException('Account no longer exists');
+    return publicUser(user);
+  }
+
+  async updateProfile(userId: string, input: UpdateProfileDto) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(input.fullName !== undefined ? { fullName: input.fullName.trim() } : {}),
+        ...(input.preferredLocale !== undefined ? { preferredLocale: input.preferredLocale } : {}),
+        ...(input.preferredCurrency !== undefined ? { preferredCurrency: input.preferredCurrency } : {}),
+      },
+      select: { id: true, email: true, fullName: true, avatarUrl: true, preferredLocale: true, preferredCurrency: true, role: true, createdAt: true },
+    });
     return publicUser(user);
   }
 
