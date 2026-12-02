@@ -3,7 +3,6 @@ package com.roben.homly
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -32,8 +32,7 @@ data class Listing(val id: String, val title: String, val city: String, val coun
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val apiBaseUrl = BuildConfig.API_BASE_URL
-        setContent { HomlyApp(apiBaseUrl) }
+        setContent { HomlyApp(BuildConfig.API_BASE_URL) }
     }
 }
 
@@ -42,21 +41,22 @@ private fun HomlyApp(apiBaseUrl: String) {
     var destination by remember { mutableStateOf("") }
     var listings by remember { mutableStateOf(emptyList<Listing>()) }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf("Explorar") }
+    val scope = rememberCoroutineScope()
 
     suspend fun loadListings(city: String) {
         loading = true
-        error = null
+        errorMessage = null
         try {
             listings = withContext(Dispatchers.IO) {
                 val query = if (city.isBlank()) "" else "?city=" + java.net.URLEncoder.encode(city.trim(), "UTF-8")
-                val connection = (URL(apiBaseUrl.trimEnd('/') + "/v1/listings" + query).openConnection() as HttpURLConnection)
+                val connection = URL(apiBaseUrl.trimEnd('/') + "/v1/listings" + query).openConnection() as HttpURLConnection
                 try {
                     connection.connectTimeout = 10_000
                     connection.readTimeout = 10_000
                     connection.requestMethod = "GET"
-                    if (connection.responseCode !in 200..299) error("No se pudieron cargar los alojamientos.")
+                    if (connection.responseCode !in 200..299) throw IllegalStateException("No se pudieron cargar los alojamientos.")
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
                     val data = JSONObject(body).optJSONArray("data") ?: return@withContext emptyList()
                     (0 until data.length()).map { index ->
@@ -74,7 +74,7 @@ private fun HomlyApp(apiBaseUrl: String) {
                 } finally { connection.disconnect() }
             }
         } catch (cause: Exception) {
-            error = cause.message ?: "Ocurrió un error inesperado."
+            errorMessage = cause.message ?: "Ocurrió un error inesperado."
         } finally { loading = false }
     }
 
@@ -111,7 +111,7 @@ private fun HomlyApp(apiBaseUrl: String) {
                         Spacer(Modifier.height(22.dp))
                         OutlinedTextField(value = destination, onValueChange = { destination = it }, label = { Text("¿A dónde quieres ir?") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Spacer(Modifier.height(10.dp))
-                        Button(onClick = { kotlinx.coroutines.MainScope().launch { loadListings(destination) } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Olive), shape = RoundedCornerShape(4.dp)) {
+                        Button(onClick = { scope.launch { loadListings(destination) } }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Olive), shape = RoundedCornerShape(4.dp), enabled = !loading) {
                             Text(if (loading) "Buscando…" else "Explorar alojamientos  ↗", color = Color.White)
                         }
                         Spacer(Modifier.height(28.dp))
@@ -119,7 +119,7 @@ private fun HomlyApp(apiBaseUrl: String) {
                         Spacer(Modifier.height(8.dp))
                     }
                     if (loading) item { CircularProgressIndicator(color = Olive) }
-                    error?.let { message -> item { Text(message, color = Color(0xFF9B3939), modifier = Modifier.padding(vertical = 12.dp)) } }
+                    errorMessage?.let { message -> item { Text(message, color = Color(0xFF9B3939), modifier = Modifier.padding(vertical = 12.dp)) } }
                     items(listings, key = { it.id }) { listing ->
                         Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(8.dp)) {
                             Column(Modifier.padding(18.dp)) {
@@ -130,7 +130,7 @@ private fun HomlyApp(apiBaseUrl: String) {
                             }
                         }
                     }
-                    if (!loading && error == null && listings.isEmpty()) item { Text("Todavía no hay alojamientos verificados para mostrar.", color = Color.Gray, modifier = Modifier.padding(vertical = 20.dp)) }
+                    if (!loading && errorMessage == null && listings.isEmpty()) item { Text("Todavía no hay alojamientos verificados para mostrar.", color = Color.Gray, modifier = Modifier.padding(vertical = 20.dp)) }
                 }
             }
         }
