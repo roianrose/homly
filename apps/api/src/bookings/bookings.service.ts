@@ -79,7 +79,7 @@ export class BookingsService {
 
   async respond(hostId: string, bookingId: string, accept: boolean) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const result = await this.prisma.$transaction(async (tx) => {
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: { listing: { select: { hostId: true } } },
@@ -97,7 +97,7 @@ export class BookingsService {
         const now = new Date();
         if (current.responseDueAt <= now) {
           await tx.booking.update({ where: { id: current.id }, data: { status: BookingStatus.EXPIRED } });
-          throw new ConflictException('The 48-hour response window has expired');
+          return null;
         }
 
         if (accept) {
@@ -130,6 +130,8 @@ export class BookingsService {
           },
         });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      if (!result) throw new ConflictException('The 48-hour response window has expired');
+      return result;
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034') {
         throw new ConflictException('Another booking decision was made at the same time. Please retry.');
