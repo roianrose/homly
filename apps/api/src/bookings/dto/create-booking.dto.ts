@@ -6,11 +6,11 @@ export class CreateBookingDto {
   listingId!: string;
 
   @IsDateString()
-  @Matches(/^\\d{4}-\\d{2}-\\d{2}$/, { message: 'checkIn must use YYYY-MM-DD format' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'checkIn must use YYYY-MM-DD format' })
   checkIn!: string;
 
   @IsDateString()
-  @Matches(/^\\d{4}-\\d{2}-\\d{2}$/, { message: 'checkOut must use YYYY-MM-DD format' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'checkOut must use YYYY-MM-DD format' })
   checkOut!: string;
 
   @IsInt()
