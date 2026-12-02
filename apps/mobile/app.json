@@ -11,12 +11,14 @@
       "expo-router"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.roben.homly"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#F7F7F2"
-      }
+      },
+      "package": "com.roben.homly"
     }
   }
 }
