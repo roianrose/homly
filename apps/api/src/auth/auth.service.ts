@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -26,10 +27,19 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('An account with this email already exists');
     const passwordHash = await hash(input.password, 12);
-    const user = await this.prisma.user.create({
-      data: { email, passwordHash, fullName: input.fullName?.trim() || null },
-      select: { id: true, email: true, fullName: true, avatarUrl: true, preferredLocale: true, preferredCurrency: true, role: true, createdAt: true },
-    });
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: { email, passwordHash, fullName: input.fullName?.trim() || null },
+        select: { id: true, email: true, fullName: true, avatarUrl: true, preferredLocale: true, preferredCurrency: true, role: true, createdAt: true },
+      });
+    } catch (error) {
+      // The unique constraint is the final guard when two registrations race.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('An account with this email already exists');
+      }
+      throw error;
+    }
     return { user: publicUser(user), accessToken: await this.issueToken(user.id, user.email) };
   }
 
