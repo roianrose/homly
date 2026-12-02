@@ -1,0 +1,41 @@
+name: Native apps
+
+on:
+  push:
+    branches:
+      - branch-android
+      - branch-iphone
+    paths:
+      - "native/**"
+      - ".github/workflows/native.yml"
+  pull_request:
+    branches:
+      - branch-android
+      - branch-iphone
+    paths:
+      - "native/**"
+      - ".github/workflows/native.yml"
+
+jobs:
+  android:
+    if: github.ref_name == 'branch-android' || github.base_ref == 'branch-android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build Android debug APK
+        run: gradle -p native/android assembleDebug
+
+  ios:
+    if: github.ref_name == 'branch-iphone' || github.base_ref == 'branch-iphone'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS simulator app
+        run: xcodebuild -project native/ios/Homly.xcodeproj -scheme Homly -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
