@@ -10,15 +10,29 @@ const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [BookingStatus.ACCEPTED, Bookin
 export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private parseDateOnly(value: string, field: string): Date {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+    if (!match) throw new BadRequestException(`${field} must use YYYY-MM-DD format`);
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      throw new BadRequestException(`${field} must be a valid calendar date`);
+    }
+    return date;
+  }
+
   async request(guestId: string, input: CreateBookingDto) {
-    const checkIn = new Date(input.checkIn);
-    const checkOut = new Date(input.checkOut);
-    const nights = Math.round((checkOut.getTime() - checkIn.getTime()) / DAY_MS);
-    if (!Number.isFinite(checkIn.getTime()) || !Number.isFinite(checkOut.getTime()) || nights < 1) {
+    const checkIn = this.parseDateOnly(input.checkIn, 'checkIn');
+    const checkOut = this.parseDateOnly(input.checkOut, 'checkOut');
+    const nights = (checkOut.getTime() - checkIn.getTime()) / DAY_MS;
+    if (nights < 1) {
       throw new BadRequestException('Check-out must be at least one day after check-in');
     }
-    if (checkIn.getTime() < Date.now() - 60_000) {
-      throw new BadRequestException('Check-in must be in the future');
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    if (input.checkIn < todayUtc) {
+      throw new BadRequestException('Check-in must be today or a future date');
     }
 
     return this.prisma.$transaction(async (tx) => {
