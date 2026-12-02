@@ -65,7 +65,7 @@ export class BookingsService {
           status: true, paymentStatus: true, responseDueAt: true, createdAt: true,
         },
       });
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   findForGuest(guestId: string) {
@@ -132,7 +132,7 @@ export class BookingsService {
             checkIn: true, checkOut: true, totalAmount: true, currency: true,
           },
         });
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      });
       if (!result) throw new ConflictException('The 48-hour response window has expired');
       return result;
     } catch (error) {
