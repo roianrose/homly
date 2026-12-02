@@ -21,48 +21,51 @@ export class BookingsService {
       throw new BadRequestException('Check-in must be in the future');
     }
 
-    const listing = await this.prisma.listing.findFirst({
-      where: { id: input.listingId, status: ListingStatus.VERIFIED },
-      select: { id: true, hostId: true, nightlyPrice: true, currency: true, maxGuests: true },
-    });
-    if (!listing) throw new NotFoundException('This accommodation is not available');
-    if (listing.hostId === guestId) throw new BadRequestException('You cannot book your own accommodation');
-    if (input.guests > listing.maxGuests) throw new BadRequestException('Guest count exceeds this accommodation capacity');
+    return this.prisma.$transaction(async (tx) => {
+      const listing = await tx.listing.findFirst({
+        where: { id: input.listingId, status: ListingStatus.VERIFIED },
+        select: { id: true, hostId: true, nightlyPrice: true, currency: true, maxGuests: true },
+      });
+      if (!listing) throw new NotFoundException('This accommodation is not available');
+      if (listing.hostId === guestId) throw new BadRequestException('You cannot book your own accommodation');
+      if (input.guests > listing.maxGuests) throw new BadRequestException('Guest count exceeds this accommodation capacity');
 
-    const overlap = await this.prisma.booking.findFirst({
-      where: {
-        listingId: listing.id,
-        status: { in: ACTIVE_BOOKING_STATUSES },
-        checkIn: { lt: checkOut },
-        checkOut: { gt: checkIn },
-      },
-      select: { id: true },
-    });
-    if (overlap) throw new ConflictException('The accommodation is already booked for these dates');
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${listing.id}))`;
+      const overlap = await tx.booking.findFirst({
+        where: {
+          listingId: listing.id,
+          status: { in: ACTIVE_BOOKING_STATUSES },
+          checkIn: { lt: checkOut },
+          checkOut: { gt: checkIn },
+        },
+        select: { id: true },
+      });
+      if (overlap) throw new ConflictException('The accommodation is already booked for these dates');
 
-    const baseAmount = listing.nightlyPrice.mul(nights);
-    const guestFee = baseAmount.mul(new Prisma.Decimal('0.10'));
-    return this.prisma.booking.create({
-      data: {
-        guestId,
-        listingId: listing.id,
-        checkIn,
-        checkOut,
-        guests: input.guests,
-        baseAmount,
-        guestFee,
-        totalAmount: baseAmount.add(guestFee),
-        currency: listing.currency,
-        status: BookingStatus.REQUESTED,
-        paymentStatus: PaymentStatus.PENDING,
-        responseDueAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
-      },
-      select: {
-        id: true, listingId: true, checkIn: true, checkOut: true, guests: true,
-        baseAmount: true, guestFee: true, totalAmount: true, currency: true,
-        status: true, paymentStatus: true, responseDueAt: true, createdAt: true,
-      },
-    });
+      const baseAmount = listing.nightlyPrice.mul(nights);
+      const guestFee = baseAmount.mul(new Prisma.Decimal('0.10'));
+      return tx.booking.create({
+        data: {
+          guestId,
+          listingId: listing.id,
+          checkIn,
+          checkOut,
+          guests: input.guests,
+          baseAmount,
+          guestFee,
+          totalAmount: baseAmount.add(guestFee),
+          currency: listing.currency,
+          status: BookingStatus.REQUESTED,
+          paymentStatus: PaymentStatus.PENDING,
+          responseDueAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+        },
+        select: {
+          id: true, listingId: true, checkIn: true, checkOut: true, guests: true,
+          baseAmount: true, guestFee: true, totalAmount: true, currency: true,
+          status: true, paymentStatus: true, responseDueAt: true, createdAt: true,
+        },
+      });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   findForGuest(guestId: string) {
