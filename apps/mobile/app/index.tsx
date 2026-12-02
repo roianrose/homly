@@ -41,7 +41,7 @@ export default function HomeScreen() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
 
-  const loadListings = useCallback(async (city?: string) => {
+  const loadListings = useCallback(async (city?: string, guestCount = 2) => {
     if (!API_URL) {
       setError('Conecta la API configurando EXPO_PUBLIC_API_URL para cargar alojamientos.');
       setSearched(true);
@@ -52,8 +52,7 @@ export default function HomeScreen() {
     try {
       const params = new URLSearchParams();
       if (city?.trim()) params.set('city', city.trim());
-      const count = Number.parseInt(guests, 10);
-      if (Number.isInteger(count) && count > 0) params.set('guests', String(Math.min(count, 30)));
+      if (Number.isInteger(guestCount) && guestCount > 0) params.set('guests', String(Math.min(guestCount, 30)));
       params.set('limit', '12');
       const response = await fetch(`${API_URL}/v1/listings?${params.toString()}`);
       if (!response.ok) throw new Error('No pudimos cargar los alojamientos. Intenta de nuevo.');
@@ -66,7 +65,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [guests]);
+  }, []);
 
   useEffect(() => {
     void loadListings();
@@ -118,7 +117,7 @@ export default function HomeScreen() {
                   placeholder="¿A dónde quieres ir?"
                   placeholderTextColor="#96998f"
                   returnKeyType="search"
-                  onSubmitEditing={() => void loadListings(destination)}
+                  onSubmitEditing={() => void loadListings(destination, Number.parseInt(guests, 10) || 2)}
                   style={styles.input}
                   accessibilityLabel="Destino"
                 />
@@ -133,7 +132,7 @@ export default function HomeScreen() {
                   style={styles.input}
                   accessibilityLabel="Número de huéspedes"
                 />
-                <Pressable style={styles.searchButton} onPress={() => void loadListings(destination)} disabled={loading}>
+                <Pressable style={styles.searchButton} onPress={() => void loadListings(destination, Number.parseInt(guests, 10) || 2)} disabled={loading}>
                   <Text style={styles.searchButtonText}>{loading ? 'Buscando…' : 'Explorar alojamientos  ↗'}</Text>
                 </Pressable>
               </View>
@@ -150,7 +149,7 @@ export default function HomeScreen() {
             {loading && listings.length === 0 ? (
               <View style={styles.state}><ActivityIndicator color={olive} /><Text style={styles.stateText}>Buscando lugares…</Text></View>
             ) : error ? (
-              <View style={styles.state}><Text style={styles.stateTitle}>Aún no podemos mostrar alojamientos</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={() => void loadListings(destination)}><Text style={styles.retry}>Intentar de nuevo ↗</Text></Pressable></View>
+              <View style={styles.state}><Text style={styles.stateTitle}>Aún no podemos mostrar alojamientos</Text><Text style={styles.stateText}>{error}</Text><Pressable onPress={() => void loadListings(destination, Number.parseInt(guests, 10) || 2)}><Text style={styles.retry}>Intentar de nuevo ↗</Text></Pressable></View>
             ) : visibleListings.length === 0 ? (
               <View style={styles.state}><Text style={styles.stateTitle}>{tab === 'Wishlist' ? 'Todavía no guardas lugares' : searched ? 'No encontramos alojamientos' : 'Preparando tu búsqueda'}</Text><Text style={styles.stateText}>{tab === 'Wishlist' ? 'Toca el corazón de un alojamiento para guardarlo aquí.' : 'Prueba con otro destino o vuelve más tarde. Estamos preparando nuevas estancias.'}</Text></View>
             ) : visibleListings.map((listing) => (
