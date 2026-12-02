@@ -5,29 +5,42 @@ private struct ListingsResponse: Decodable {
 }
 
 enum ListingServiceError: LocalizedError {
+    case invalidBaseURL
     case invalidResponse
-    case serverError
+    case serverError(Int)
 
     var errorDescription: String? {
         switch self {
+        case .invalidBaseURL: return "Configura HOMLY_API_BASE_URL con la dirección de la API."
         case .invalidResponse: return "La respuesta del servidor no es válida."
-        case .serverError: return "No pudimos cargar los alojamientos. Intenta de nuevo."
+        case .serverError(let code): return "La API respondió con el código \(code)."
         }
     }
 }
 
 struct ListingService {
-    // Replace with the production API host before release.
-    private let baseURL = URL(string: "https://api.homly.example")!
+    private var baseURL: URL? {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: "HOMLY_API_BASE_URL") as? String,
+              !raw.isEmpty,
+              let url = URL(string: raw),
+              url.scheme == "https" || url.scheme == "http" else { return nil }
+        return url
+    }
 
     func fetchListings(city: String = "") async throws -> [Listing] {
-        var components = URLComponents(url: baseURL.appending(path: "v1/listings"), resolvingAgainstBaseURL: false)!
+        guard let baseURL else { throw ListingServiceError.invalidBaseURL }
+        guard var components = URLComponents(url: baseURL.appending(path: "v1/listings"), resolvingAgainstBaseURL: false) else {
+            throw ListingServiceError.invalidBaseURL
+        }
         if !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             components.queryItems = [URLQueryItem(name: "city", value: city.trimmingCharacters(in: .whitespacesAndNewlines))]
         }
-        let (data, response) = try await URLSession.shared.data(from: components.url!)
+        guard let url = components.url else { throw ListingServiceError.invalidBaseURL }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw ListingServiceError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else { throw ListingServiceError.serverError }
+        guard (200..<300).contains(http.statusCode) else { throw ListingServiceError.serverError(http.statusCode) }
         return try JSONDecoder().decode(ListingsResponse.self, from: data).data
     }
 }
