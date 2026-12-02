@@ -56,7 +56,11 @@ private fun HomlyApp(apiBaseUrl: String) {
                     connection.connectTimeout = 10_000
                     connection.readTimeout = 10_000
                     connection.requestMethod = "GET"
-                    if (connection.responseCode !in 200..299) throw IllegalStateException("No se pudieron cargar los alojamientos.")
+                    val statusCode = connection.responseCode
+                    if (statusCode !in 200..299) {
+                        val message = connection.errorStream?.bufferedReader()?.use { it.readText() }
+                        throw IllegalStateException(message?.take(180) ?: "La API respondió con el código $statusCode.")
+                    }
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
                     val data = JSONObject(body).optJSONArray("data") ?: return@withContext emptyList()
                     (0 until data.length()).map { index ->

@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val homlyApiBaseUrl = providers.gradleProperty("HOMLY_API_BASE_URL")
+    .orElse(providers.environmentVariable("HOMLY_API_BASE_URL"))
+    .orElse("http://10.0.2.2:4000")
+    .get()
+
 android {
     namespace = "com.roben.homly"
     compileSdk = 35
@@ -14,7 +19,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "API_BASE_URL", "\"https://api.homly.example\"")
+        buildConfigField("String", "API_BASE_URL", "\"$homlyApiBaseUrl\"")
+        manifestPlaceholders["usesCleartextTraffic"] = homlyApiBaseUrl.startsWith("http://").toString()
     }
 
     buildFeatures {

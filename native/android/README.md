@@ -7,10 +7,19 @@ Aplicación nativa Android con Kotlin y Jetpack Compose.
 - JDK 17
 - Android SDK Platform 35
 
-## Abrir
-Abre la carpeta `native/android` desde Android Studio y sincroniza Gradle.
+## Ejecutar
+Abre `native/android` desde Android Studio y sincroniza Gradle. La configuración predeterminada usa `http://10.0.2.2:4000`, dirección del host local vista desde el emulador Android.
 
-## API
-La app consulta `GET /v1/listings`. Configura la URL de la API para tu entorno mediante el campo `API_BASE_URL` de `app/build.gradle.kts`. Para emulador Android, normalmente el host local se alcanza mediante `10.0.2.2`; en dispositivo físico usa la IP LAN del equipo que ejecuta la API y HTTPS en entornos reales.
+Para un teléfono físico, configura la IP LAN del equipo que ejecuta la API:
 
-El cliente móvil no contiene credenciales ni secretos.
+```bash
+./gradlew assembleDebug -PHOMLY_API_BASE_URL=http://192.168.1.10:4000
+```
+
+Para producción, configura una URL HTTPS:
+
+```bash
+./gradlew assembleRelease -PHOMLY_API_BASE_URL=https://api.tudominio.com
+```
+
+El permiso de tráfico HTTP sin cifrar solo se habilita cuando la URL configurada usa HTTP. No guardes credenciales ni secretos en la aplicación.
