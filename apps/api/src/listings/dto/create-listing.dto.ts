@@ -19,7 +19,7 @@ export class CreateListingDto {
   @IsOptional() @IsString() @MaxLength(3)
   currency?: string;
 
-  @IsInt() @Min(1) @Min(1)
+  @IsInt() @Min(1)
   maxGuests!: number;
 
   @IsOptional() @IsInt() @Min(0)
