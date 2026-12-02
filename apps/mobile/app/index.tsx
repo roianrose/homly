@@ -29,7 +29,7 @@ const olive = '#747d63';
 const ink = '#272a24';
 const muted = '#777b72';
 const paper = '#f7f7f2';
-const fallbackImage = 'https://images.unsplash.com/photo-1449158743715-0a90eey4d2d?auto=format&fit=crop&w=1200&q=85';
+const fallbackImage = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85';
 
 export default function HomeScreen() {
   const [tab, setTab] = useState<Tab>('Explore');
