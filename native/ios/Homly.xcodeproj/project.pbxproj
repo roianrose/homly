@@ -17,7 +17,7 @@
     A30000000000000000000002 /* Views */ = {isa = PBXGroup; children = (A20000000000000000000002,); path = Views; sourceTree = "<group>"; };
     A30000000000000000000003 /* Models */ = {isa = PBXGroup; children = (A20000000000000000000003,); path = Models; sourceTree = "<group>"; };
     A30000000000000000000004 /* Services */ = {isa = PBXGroup; children = (A20000000000000000000004,); path = Services; sourceTree = "<group>"; };
-    A30000000000000000000005 /* Homly */ = {isa = PBXGroup; children = (A30000000000000000000005, A30000000000000000000001, A30000000000000000000002, A30000000000000000000003, A30000000000000000000004, A20000000000000000000005); path = Homly; sourceTree = "<group>"; };
+    A30000000000000000000005 /* Homly */ = {isa = PBXGroup; children = (A30000000000000000000001, A30000000000000000000002, A30000000000000000000003, A30000000000000000000004, A20000000000000000000005); path = Homly; sourceTree = "<group>"; };
     A30000000000000000000006 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000006,); name = Products; sourceTree = "<group>"; };
     A20000000000000000000006 /* Homly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Homly.app; sourceTree = BUILT_PRODUCTS_DIR; };
     A40000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004,); runOnlyForDeploymentPostprocessing = 0; };
