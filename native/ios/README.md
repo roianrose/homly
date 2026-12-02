@@ -1,11 +1,8 @@
 # homly para iPhone
 
-Aplicación nativa para iOS con Swift y SwiftUI.
+Aplicación nativa iOS con Swift y SwiftUI. El proyecto Xcode está en `Homly.xcodeproj`.
 
-## Abrir en Xcode
-1. Abre Xcode 16 o posterior.
-2. Crea un proyecto nuevo de tipo iOS App llamado `Homly`, con interfaz SwiftUI y lenguaje Swift.
-3. Sustituye los archivos de código generados por los archivos de `Homly/App`, `Homly/Models`, `Homly/Services` y `Homly/Views`.
-4. Usa el Bundle Identifier `com.roben.homly` y un deployment target iOS 17 o posterior.
+## Abrir
+Abre `native/ios/Homly.xcodeproj` con Xcode 16 o posterior. Usa un simulador iOS 17+ o un iPhone compatible. El Bundle Identifier es `com.roben.homly`.
 
-La pantalla Explore consulta `GET /v1/listings` con URLSession async/await. Sustituye el host de ejemplo en `ListingService.swift` por el dominio HTTPS de la API antes de probar o publicar. No se incluyen claves ni secretos en la app.
+La pantalla Explore consulta `GET /v1/listings` con URLSession async/await. Antes de probar o publicar, sustituye el host de ejemplo en `Homly/Services/ListingService.swift` por el dominio HTTPS real de la API. No se incluyen claves ni secretos en la app.
