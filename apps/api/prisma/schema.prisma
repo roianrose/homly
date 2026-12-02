@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  GUEST
+  HOST
+  BOTH
+  STAFF
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  REQUESTED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  CHECKED_IN
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  REFUND_PENDING
+  REFUNDED
+  FAILED
+}
+
+enum VerificationStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  email               String?  @unique
+  phone               String?  @unique
+  fullName            String?
+  passwordHash        String?
+  emailVerifiedAt     DateTime?
+  avatarUrl           String?
+  preferredLocale     String   @default("es-MX")
+  preferredCurrency   String   @default("MXN")
+  role                UserRole @default(GUEST)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  listings            Listing[] @relation("HostListings")
+  bookings            Booking[] @relation("GuestBookings")
+  wishlistItems       WishlistItem[]
+  hostVerification    HostVerification?
+}
+
+model Listing {
+  id           String        @id @default(cuid())
+  hostId       String
+  host         User          @relation("HostListings", fields: [hostId], references: [id])
+  title        String
+  description  String        @db.Text
+  countryCode  String        @default("MX")
+  city         String
+  latitude     Decimal?      @db.Decimal(10, 7)
+  longitude    Decimal?      @db.Decimal(10, 7)
+  nightlyPrice Decimal       @db.Decimal(12, 2)
+  currency     String        @default("MXN")
+  maxGuests    Int
+  bedrooms     Int           @default(1)
+  bathrooms    Decimal       @default(1) @db.Decimal(4, 1)
+  amenities    String[]      @default([])
+  status       ListingStatus @default(DRAFT)
+  verifiedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  photos       ListingPhoto[]
+  bookings     Booking[]
+  wishlistItems WishlistItem[]
+  @@index([city, countryCode, status])
+  @@index([hostId, status])
+  @@index([nightlyPrice, currency, status])
+}
+
+model ListingPhoto {
+  id           String   @id @default(cuid())
+  listingId    String
+  listing      Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  originalUrl  String
+  processedUrl String?
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  @@index([listingId, position])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, listingId])
+  @@index([userId, createdAt])
+}
+
+model HostVerification {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            VerificationStatus @default(NOT_STARTED)
+  identityProvider  String?
+  providerReference String?
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  guestId       String
+  guest         User          @relation("GuestBookings", fields: [guestId], references: [id])
+  listingId     String
+  listing       Listing       @relation(fields: [listingId], references: [id])
+  checkIn       DateTime
+  checkOut      DateTime
+  guests        Int
+  baseAmount    Decimal       @db.Decimal(12, 2)
+  guestFee      Decimal       @db.Decimal(12, 2)
+  totalAmount   Decimal       @db.Decimal(12, 2)
+  currency      String        @default("MXN")
+  status        BookingStatus @default(REQUESTED)
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentProvider String?
+  providerPaymentId String?   @unique
+  responseDueAt DateTime
+  acceptedAt    DateTime?
+  checkedInAt   DateTime?
+  checkedOutAt  DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  @@index([guestId, status])
+  @@index([listingId, checkIn, checkOut])
+  @@index([status, responseDueAt])
+}
